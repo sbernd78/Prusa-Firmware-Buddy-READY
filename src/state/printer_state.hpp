@@ -2,7 +2,6 @@
 
 #include <error_codes.hpp>
 #include <error_code_mangle.hpp>
-#include <atomic>
 #include <cstdint>
 
 #include <optional>
