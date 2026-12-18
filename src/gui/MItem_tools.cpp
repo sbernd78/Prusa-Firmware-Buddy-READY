@@ -29,7 +29,6 @@
 #include <bootloader/bootloader.hpp>
 #include "config_features.h"
 #include <config_store/store_instance.hpp>
-#include "connect/marlin_printer.hpp"
 #include <crash_dump/dump.hpp>
 #include <utils/algorithm_extensions.hpp>
 #include <feature/prusa/e-stall_detector.h>
@@ -91,7 +90,7 @@
 #endif
 
 #if BUDDY_ENABLE_CONNECT()
-    #include <connect/marlin_printer.hpp>
+    #include <state/printer_state.hpp>
 #endif
 
 #include <option/has_e2ee_support.h>
@@ -823,15 +822,17 @@ bool MI_TOOL_MAPPING_PRESET::on_item_selected(const OnItemSelectedArgs &args) {
 }
 #endif
 
+#if BUDDY_ENABLE_CONNECT()
 MI_SET_READY::MI_SET_READY()
-    : IWindowMenuItem(_(label), &img::set_ready_16x16, connect_client::MarlinPrinter::is_printer_ready() ? is_enabled_t::no : is_enabled_t::yes, is_hidden_t::no) {
+    : IWindowMenuItem(_(label), &img::set_ready_16x16, printer_state::is_printer_ready() ? is_enabled_t::no : is_enabled_t::yes, is_hidden_t::no) {
 }
 
 void MI_SET_READY::click([[maybe_unused]] IWindowMenu &window_menu) {
-    if (connect_client::MarlinPrinter::set_printer_ready(true)) {
+    if (printer_state::set_printer_ready(true)) {
         set_enabled(false);
     }
 }
+#endif
 
 #if HAS_COLDPULL()
 MI_COLD_PULL::MI_COLD_PULL()
