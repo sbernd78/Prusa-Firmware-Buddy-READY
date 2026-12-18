@@ -29,6 +29,7 @@
 #include <bootloader/bootloader.hpp>
 #include "config_features.h"
 #include <config_store/store_instance.hpp>
+#include "connect/marlin_printer.hpp"
 #include <crash_dump/dump.hpp>
 #include <utils/algorithm_extensions.hpp>
 #include <feature/prusa/e-stall_detector.h>
