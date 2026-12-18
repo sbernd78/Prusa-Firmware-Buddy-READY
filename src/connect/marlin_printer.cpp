@@ -324,7 +324,7 @@ namespace {
 Printer::Params MarlinPrinter::params() const {
 
     Params params(borrow);
-    params.state = get_state_with_dialog(ready);
+    params.state = get_state_with_dialog(printer_state::is_printer_ready());
     params.has_job = has_job();
     params.temp_bed = marlin_vars().temp_bed;
 #if PRINTER_IS_PRUSA_iX()
