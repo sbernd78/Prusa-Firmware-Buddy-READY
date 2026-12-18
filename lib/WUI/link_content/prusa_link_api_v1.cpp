@@ -115,7 +115,21 @@ Selector::Accepted PrusaLinkApiV1::accept(const RequestParser &parser, handler::
         return Accepted::Accepted;
     }
 
-    if (suffix == "storage") {
+    if (suffix == "printer/ready") {
+        switch (parser.method) {
+        case Method::Put:
+            out.next = StatusPage(printer_state::set_printer_ready(true) ? Status::NoContent : Status::Conflict, parser);
+            break;
+        case Method::Delete:
+            (void)printer_state::set_printer_ready(false);
+            out.next = StatusPage(Status::NoContent, parser);
+            break;
+        default:
+            out.next = StatusPage(Status::MethodNotAllowed, parser);
+            break;
+        }
+        return Accepted::Accepted;
+    } else if (suffix == "storage") {
         get_only(SendJson(EmptyRenderer(get_storage), parser.can_keep_alive()), parser, out);
         return Accepted::Accepted;
     } else if (suffix == "info") {

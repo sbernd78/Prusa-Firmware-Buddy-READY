@@ -1,4 +1,6 @@
 #include "printer_state.hpp"
+
+#include <atomic>
 #include "client_fsm_types.hpp"
 #include <option/has_crash_detection.h>
 #include <option/has_dwarf.h>
@@ -207,6 +209,10 @@ bool state_is_active(DeviceState state) {
 } // namespace
 
 namespace printer_state {
+
+namespace {
+std::atomic<bool> printer_ready { false };
+}
 
 DeviceState get_state(bool ready) {
     std::optional<fsm::States::Top> top;
@@ -614,6 +620,28 @@ bool remote_print_ready(bool preview_only) {
         return true;
     default:
         return false;
+    }
+}
+
+bool is_printer_ready() {
+    return printer_ready.load();
+}
+
+bool set_printer_ready(bool ready) {
+    if (ready && !remote_print_ready(false)) {
+        return false;
+    }
+
+    printer_ready.store(ready);
+    return true;
+}
+
+void renew_printer_ready() {
+    // Any state other than READY cancels the flag, just as the former
+    // Connect-owned implementation did. This is also called by the WUI loop,
+    // so the reset works when Connect is disabled.
+    if (printer_ready.load() && get_state(true) != DeviceState::Ready) {
+        printer_ready.store(false);
     }
 }
 

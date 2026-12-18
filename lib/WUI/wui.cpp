@@ -2,6 +2,7 @@
 #include "netif_settings.h"
 
 #include "marlin_client.hpp"
+#include <state/printer_state.hpp>
 #include "wui_api.h"
 #include "ethernetif.h"
 
@@ -476,6 +477,9 @@ private:
                 // done.
                 continue;
             }
+
+            // Keep the shared READY flag in sync even when Prusa Connect is disabled.
+            printer_state::renew_printer_ready();
 
             if (events & Reconfigure) {
                 // Invoked directly after start and every time something in eeprom changes.

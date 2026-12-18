@@ -207,8 +207,6 @@ namespace {
     }
 } // namespace
 
-atomic<bool> MarlinPrinter::ready = false;
-
 MarlinPrinter::MarlinPrinter() {
     marlin_client::init();
 
@@ -227,13 +225,7 @@ void MarlinPrinter::renew(std::optional<SharedBuffer::Borrow> new_borrow) {
         borrow.reset();
     }
 
-    // Any suspicious state, like Busy or Printing will cancel the printer-ready state.
-    //
-    // (We kind of assume there's no chance of renew not being called between a
-    // print starts and ends and that we'll see it.).
-    if (get_state(ready) != DeviceState::Ready) {
-        ready = false;
-    }
+    printer_state::renew_printer_ready();
 }
 
 void MarlinPrinter::drop_paths() {
@@ -673,18 +665,11 @@ bool MarlinPrinter::is_idle() const {
 }
 
 bool MarlinPrinter::is_printer_ready() {
-    // The value is brought down (maybe with some delay) when we start printing
-    // or something like that. Therefore it is enough to just read the flag.
-    return ready;
+    return printer_state::is_printer_ready();
 }
 
 bool MarlinPrinter::set_printer_ready(bool ready) {
-    if (ready && !printer_state::remote_print_ready(false)) {
-        return false;
-    }
-
-    MarlinPrinter::ready = ready;
-    return true;
+    return printer_state::set_printer_ready(ready);
 }
 
 void MarlinPrinter::reset_printer() {

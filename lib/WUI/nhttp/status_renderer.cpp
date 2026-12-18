@@ -27,7 +27,7 @@ json::JsonResult StatusRenderer::renderState(size_t resume_point, json::JsonOutp
 
     uint32_t time_to_end = marlin_vars().time_to_end;
     uint32_t time_to_pause = marlin_vars().time_to_pause;
-    auto link_state = printer_state::get_state(false);
+    auto link_state = printer_state::get_state(printer_state::is_printer_ready());
 
     // Keep the indentation of the JSON in here!
     // clang-format off

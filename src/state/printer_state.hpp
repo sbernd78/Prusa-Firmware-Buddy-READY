@@ -2,6 +2,7 @@
 
 #include <error_codes.hpp>
 #include <error_code_mangle.hpp>
+#include <atomic>
 #include <cstdint>
 
 #include <optional>
@@ -96,6 +97,11 @@ DeviceState get_print_state(marlin_server::State state, bool ready);
 StateWithDialog get_state_with_dialog(bool ready = false);
 
 bool remote_print_ready(bool preview_only);
+
+// Shared printer-ready state used by Prusa Connect and the local PrusaLink API.
+bool is_printer_ready();
+bool set_printer_ready(bool ready);
+void renew_printer_ready();
 
 bool has_job();
 

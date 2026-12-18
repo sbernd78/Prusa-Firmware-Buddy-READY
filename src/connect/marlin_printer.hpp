@@ -11,14 +11,6 @@ class MarlinPrinter final : public Printer {
 private:
     std::optional<BorrowPaths> borrow;
 
-    // The ready flag that allows connect to send jobs to us.
-    //
-    // Having it as static here may look a bit weird, but:
-    // * We need it accessible from GUI thread too.
-    // * Ready is a concept only Connect uses, nobody else, so managing it kind
-    //   of belongs to Connect.
-    static std::atomic<bool> ready;
-
 protected:
     virtual Config load_config() override;
 
