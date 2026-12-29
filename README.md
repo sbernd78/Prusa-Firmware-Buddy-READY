@@ -14,14 +14,16 @@ The implementation is intended for xBuddy-based printers and is independent of c
 
 ### Chamber temperature in the status API
 
-On builds with chamber API support enabled, `GET /api/v1/status` additionally reports:
+**Chamber-temperature reporting is intended exclusively for the Prusa CORE One.** The CORE One has an integrated, enclosed build chamber with chamber-temperature sensing and control. The other printer models listed below do not have this integrated chamber design; chamber-temperature telemetry is therefore not a supported feature for them.
+
+On CORE One builds with chamber API support enabled, `GET /api/v1/status` additionally reports:
 
 | Field | Meaning |
 |---|---|
 | `temp_chamber` | Actual chamber temperature, using the firmware's corrected temperature value |
 | `target_chamber` | Stored chamber temperature target |
 
-These fields are conditionally compiled. Their availability and behavior depend on the printer hardware and firmware configuration. They have been built and tested on a Prusa CORE One+ (GEN2). Behavior on other xBuddy-based models, especially models without the corresponding chamber sensors, has not yet been verified.
+These fields are conditionally compiled and depend on the CORE One hardware and firmware configuration. They have been built and tested on a Prusa CORE One+ (GEN2). No chamber-temperature support is claimed for the other printer models.
 
 The extensions are additions to the existing local API. This repository does not publish a separate firmware release for each source change; build the firmware for the intended printer and hardware configuration.
 
@@ -36,7 +38,7 @@ This fork is based on Prusa's Buddy firmware for 32-bit ARM-based printers. The 
 - Original Prusa XL
 - Prusa CORE One
 
-The presence of an upstream printer target does not by itself mean that every fork-specific extension is supported or verified on that printer. See the extension notes above.
+The presence of an upstream printer target does not by itself mean that every fork-specific extension is supported on that printer. The READY control API is intended for xBuddy-based printers; **chamber-temperature telemetry is CORE One-only**.
 
 ## Getting Started
 
