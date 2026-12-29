@@ -1,8 +1,8 @@
-# Prusa Buddy Firmware – READY API fork
+# Prusa Buddy Firmware – READY API + Chamber Telemetry
 
-This is an unofficial fork of [Prusa Firmware Buddy](https://github.com/prusa3d/Prusa-Firmware-Buddy), maintained for local printer control and integration.
+This is the `chamber-telemetry` development branch of an unofficial fork of [Prusa Firmware Buddy](https://github.com/prusa3d/Prusa-Firmware-Buddy), maintained for local printer control and integration.
 
-The fork currently adds two API-related extensions:
+It builds on the [`ready-api` branch](https://github.com/sbernd78/Prusa-Firmware-Buddy-READY/tree/ready-api), which provides the READY control API for xBuddy-based printers, and adds optional chamber-temperature reporting.
 
 ## Fork-specific extensions
 
@@ -47,12 +47,12 @@ The presence of an upstream printer target does not by itself mean that every fo
 
 ### Cloning this repository
 
-To work with the fork-specific extensions, clone this repository and check out the `ready-api` branch:
+To build this combined firmware, clone this repository and check out the `chamber-telemetry` branch:
 
 ```bash
 git clone https://github.com/sbernd78/Prusa-Firmware-Buddy-READY.git
 cd Prusa-Firmware-Buddy-READY
-git switch ready-api
+git switch chamber-telemetry
 ```
 
 ### Building (on all platforms, without an IDE)
