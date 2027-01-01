@@ -4,6 +4,7 @@
 
 #include <common/shared_buffer.hpp>
 #include <feature/cork/tracker.hpp>
+#include <common/gcode_submission_lock.hpp>
 
 #include <variant>
 
@@ -17,6 +18,7 @@ struct BackgroundGcodeContent {
     size_t size;
     size_t position;
     uint32_t start_tracker_clears;
+    buddy::gcode::SubmissionLock submission_lock;
 
     BackgroundGcodeContent(SharedBorrow data, size_t size);
 };
@@ -25,6 +27,7 @@ struct BackgroundGcodeWait {
     buddy::cork::Tracker::CorkHandle cork;
     uint32_t start_tracker_clears;
     bool submitted;
+    buddy::gcode::SubmissionLock submission_lock;
 };
 
 using BackgroundGcode = std::variant<BackgroundGcodeContent, BackgroundGcodeWait>;
