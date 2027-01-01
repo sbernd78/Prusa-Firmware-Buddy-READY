@@ -52,6 +52,12 @@ StatusPage GcodeCommand::process() {
         return StatusPage(status, close_handling, json_errors, nullopt, message);
     };
 
+    // Embedded NUL bytes would otherwise make the C-string submission
+    // silently ignore the remainder of the HTTP body.
+    if (std::memchr(buffer.data(), '\\0', buffer_used) != nullptr) {
+        return error(Status::BadRequest, "G-code command contains a NUL byte");
+    }
+
     // Accept one command only. This keeps the HTTP operation atomic with
     // respect to a multi-line command sequence arriving from Prusa Connect.
     char *command = buffer.data();
