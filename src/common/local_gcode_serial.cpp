@@ -19,17 +19,17 @@ int LocalGcodeSerial::available() {
 }
 
 int LocalGcodeSerial::peek() {
-    ReceivedByte value {};
-    return rx.peek(value) ? value.value : -1;
+    uint8_t value = 0;
+    return rx.peek(value) ? value : -1;
 }
 
 int LocalGcodeSerial::read() {
-    ReceivedByte value {};
+    uint8_t value = 0;
     if (!rx.pop(value)) {
         return rx_overflow_marker_pending.exchange(false, std::memory_order_acq_rel) ? -2 : -1;
     }
-    last_read_session.store(value.session_id, std::memory_order_release);
-    return value.value;
+    last_read_session.store(input_session.load(std::memory_order_acquire), std::memory_order_release);
+    return value;
 }
 
 void LocalGcodeSerial::flush() {
@@ -73,8 +73,8 @@ size_t LocalGcodeSerial::write(const uint8_t *data, size_t size) {
     return written;
 }
 
-bool LocalGcodeSerial::receive_byte(uint8_t value, int16_t session_id) {
-    if (rx.push(ReceivedByte { value, session_id })) {
+bool LocalGcodeSerial::receive_byte(uint8_t value) {
+    if (rx.push(value)) {
         return true;
     }
     rx_overflow.store(true, std::memory_order_release);
@@ -132,4 +132,8 @@ int16_t LocalGcodeSerial::active_session_id() const {
 
 void LocalGcodeSerial::set_active_session_id(int16_t session_id) {
     active_session.store(session_id, std::memory_order_release);
+}
+
+void LocalGcodeSerial::set_input_session_id(int16_t session_id) {
+    input_session.store(session_id, std::memory_order_release);
 }
