@@ -106,6 +106,9 @@
  */
 #define SERIAL_PORT -1
 
+// Enable the independent wired-LAN G-code serial channel.
+#define PRUSA_LOCAL_GCODE_TCP
+
 /**
  * Select a secondary serial port on the board to use for communication with the host.
  * This allows the connection of wireless adapters (for instance) to non-default port pins.
