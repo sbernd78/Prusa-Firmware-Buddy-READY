@@ -26,6 +26,7 @@ public:
     int peek() override;
     int read() override;
     void flush() override;
+    void flushTX() { flush(); }
 
     size_t write(uint8_t value) override;
     size_t write(const uint8_t *data, size_t size) override;
