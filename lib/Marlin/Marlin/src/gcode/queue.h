@@ -143,7 +143,7 @@ public:
    * Clear the serial line and request a resend of
    * the next expected line number.
    */
-  static void flush_and_request_resend();
+  static void flush_and_request_resend(int16_t response_port = -1);
 
 private:
 
