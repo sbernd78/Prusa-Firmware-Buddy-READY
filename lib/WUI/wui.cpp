@@ -43,6 +43,7 @@
 #include "otp.hpp"
 #include <config_store/store_instance.hpp>
 #include <nhttp/server.h>
+#include "local_gcode_tcp.hpp"
 #include <random/random.h>
 #include <bsod/bsod.h>
 
@@ -400,6 +401,15 @@ private:
         } else {
             httpd_instance()->stop();
         }
+
+        // The raw G-code terminal is independent of PrusaLink enablement.
+        if (allow_full) {
+            if (!local_gcode_tcp_start()) {
+                log_warning(Network, "Local G-code TCP listener could not be started");
+            }
+        } else {
+            local_gcode_tcp_stop();
+        }
     }
 
     void run() __attribute__((noreturn)) {
@@ -559,6 +569,10 @@ private:
                 }
             }
 #endif
+
+            if (allow_full) {
+                local_gcode_tcp_poll();
+            }
 
             events = 0;
         }
