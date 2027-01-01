@@ -32,7 +32,7 @@ public:
 
     // Called by the TCP transport.
     bool receive_byte(uint8_t value, int16_t session_id);
-    size_t peek_transmit_bytes(uint8_t *destination, size_t capacity) const;
+    size_t peek_transmit_bytes(uint8_t *destination, size_t capacity);
     void consume_transmit_bytes(size_t count);
     void discard_transmit_bytes();
     bool take_rx_overflow();
@@ -44,6 +44,10 @@ public:
 
 private:
     struct ReceivedByte {
+        uint8_t value;
+        int16_t session_id;
+    };
+    struct TransmittedByte {
         uint8_t value;
         int16_t session_id;
     };
@@ -96,7 +100,7 @@ private:
     };
 
     RingBuffer<ReceivedByte, buffer_size> rx;
-    RingBuffer<uint8_t, buffer_size> tx;
+    RingBuffer<TransmittedByte, buffer_size> tx;
     std::atomic<bool> rx_overflow { false };
     std::atomic<bool> tx_overflow { false };
     std::atomic<int16_t> active_session { 0 };
