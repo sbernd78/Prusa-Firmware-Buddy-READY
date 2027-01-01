@@ -108,8 +108,12 @@ class LocalGcodeTcpServer {
 
     static err_t accept(void *arg, tcp_pcb *pcb, err_t error) {
         auto *self = static_cast<LocalGcodeTcpServer *>(arg);
-        if (error != ERR_OK || pcb == nullptr) {
+        if (pcb == nullptr) {
             return ERR_VAL;
+        }
+        if (error != ERR_OK) {
+            tcp_abort(pcb);
+            return ERR_ABRT;
         }
         if (self->connection != nullptr || self->boundary_pending) {
             tcp_abort(pcb);
