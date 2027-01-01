@@ -104,7 +104,11 @@ class LocalGcodeTcpServer {
             LocalGcodeSerialPort.consume_transmit_bytes(count);
         }
 
-        tcp_output(pcb);
+        const err_t output_result = tcp_output(pcb);
+        if (output_result != ERR_OK && output_result != ERR_MEM) {
+            abort_connection(pcb);
+            return false;
+        }
         return true;
     }
 
