@@ -53,7 +53,7 @@ extern uint8_t marlin_debug_flags;
   }while(0)
 #if defined(PRUSA_LOCAL_GCODE_TCP)
     // TCP sessions use nonzero generation IDs while remaining logical port 1.
-    #define SERIAL_ASSERT(P)    if (((P) == 0) != (serial_port_index == 0)) { debugger(); }
+    #define SERIAL_ASSERT(P)    if (((P) <= 0) != (serial_port_index == 0)) { debugger(); }
   #else
     #define SERIAL_ASSERT(P)    if (serial_port_index != (P)) { debugger(); }
   #endif
