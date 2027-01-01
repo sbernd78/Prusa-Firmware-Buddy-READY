@@ -263,6 +263,7 @@ void local_gcode_tcp_stop() {
 
 void local_gcode_tcp_poll() {
     LOCK_TCPIP_CORE();
+    (void)server.start(); // Retry transient startup failures while networking is active.
     server.poll();
     UNLOCK_TCPIP_CORE();
 }
