@@ -10,13 +10,9 @@
 /**
  * A bounded, non-blocking virtual Marlin serial port.
  *
- * The TCP transport is the sole producer of RX data and the Marlin G-code
- * loop is its consumer. In the opposite direction Marlin is the sole TX
- * producer and the TCP transport is the consumer.
- *
- * No network calls are made from Marlin's serial write path. A full buffer
- * drops the affected byte and records an overflow for the transport to
- * handle; printer motion/heater tasks must never wait for a network peer.
+ * RX bytes retain the TCP session that supplied them. Marlin carries that
+ * session identifier with each queued command so replies from an old
+ * connection can never leak into a later terminal session.
  */
 class LocalGcodeSerial final : public Stream {
 public:
@@ -35,19 +31,29 @@ public:
     explicit operator bool() const { return true; }
 
     // Called by the TCP transport.
-    bool receive_byte(uint8_t value);
-    size_t transmit_bytes(uint8_t *destination, size_t capacity);
+    bool receive_byte(uint8_t value, int16_t session_id);
+    size_t peek_transmit_bytes(uint8_t *destination, size_t capacity) const;
+    void consume_transmit_bytes(size_t count);
+    void discard_transmit_bytes();
     bool take_rx_overflow();
     bool take_tx_overflow();
-    void reset();
+
+    int16_t last_read_session_id() const;
+    int16_t active_session_id() const;
+    void set_active_session_id(int16_t session_id);
 
 private:
-    template <size_t Size>
+    struct ReceivedByte {
+        uint8_t value;
+        int16_t session_id;
+    };
+
+    template <typename T, size_t Size>
     class RingBuffer {
         static_assert((Size & (Size - 1)) == 0, "Ring buffer size must be a power of two");
 
     public:
-        bool push(uint8_t value) {
+        bool push(const T &value) {
             const uint32_t head_value = head.load(std::memory_order_relaxed);
             const uint32_t tail_value = tail.load(std::memory_order_acquire);
             if (head_value - tail_value >= Size) {
@@ -58,7 +64,7 @@ private:
             return true;
         }
 
-        bool pop(uint8_t &value) {
+        bool pop(T &value) {
             const uint32_t tail_value = tail.load(std::memory_order_relaxed);
             const uint32_t head_value = head.load(std::memory_order_acquire);
             if (tail_value == head_value) {
@@ -69,13 +75,13 @@ private:
             return true;
         }
 
-        bool peek(uint8_t &value) const {
+        bool peek(T &value, size_t offset = 0) const {
             const uint32_t tail_value = tail.load(std::memory_order_relaxed);
             const uint32_t head_value = head.load(std::memory_order_acquire);
-            if (tail_value == head_value) {
+            if (offset >= head_value - tail_value) {
                 return false;
             }
-            value = data[tail_value & (Size - 1)];
+            value = data[(tail_value + offset) & (Size - 1)];
             return true;
         }
 
@@ -83,21 +89,18 @@ private:
             return head.load(std::memory_order_acquire) - tail.load(std::memory_order_acquire);
         }
 
-        void clear() {
-            tail.store(0, std::memory_order_relaxed);
-            head.store(0, std::memory_order_relaxed);
-        }
-
     private:
-        std::array<uint8_t, Size> data {};
+        std::array<T, Size> data {};
         std::atomic<uint32_t> head { 0 };
         std::atomic<uint32_t> tail { 0 };
     };
 
-    RingBuffer<buffer_size> rx;
-    RingBuffer<buffer_size> tx;
+    RingBuffer<ReceivedByte, buffer_size> rx;
+    RingBuffer<uint8_t, buffer_size> tx;
     std::atomic<bool> rx_overflow { false };
     std::atomic<bool> tx_overflow { false };
+    std::atomic<int16_t> active_session { 0 };
+    std::atomic<int16_t> last_read_session { 0 };
 };
 
 extern LocalGcodeSerial LocalGcodeSerialPort;
