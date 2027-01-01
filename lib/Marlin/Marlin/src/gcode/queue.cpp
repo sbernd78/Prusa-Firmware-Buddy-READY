@@ -490,7 +490,12 @@ void GCodeQueue::get_serial_commands() {
         _enqueue(serial_line_buffer[i], true
           #if NUM_SERIAL > 1
             // #error dead code found by automatic analyses (see BFW-5461)
-            , (i == 1 ? serial_line_session_id[i] : i)
+            ,
+            #if defined(PRUSA_LOCAL_GCODE_TCP)
+              (i == 1 ? serial_line_session_id[i] : i)
+            #else
+              i
+            #endif
           #endif
         );
       }
