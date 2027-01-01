@@ -11,7 +11,11 @@ extern int16_t serial_port_index;
 LocalGcodeSerial LocalGcodeSerialPort;
 
 int LocalGcodeSerial::available() {
-    return static_cast<int>(std::min(rx.count(), static_cast<size_t>(std::numeric_limits<int>::max())));
+    const size_t count = rx.count();
+    if (count == 0 && rx_overflow_marker_pending.load(std::memory_order_acquire)) {
+        return 1;
+    }
+    return static_cast<int>(std::min(count, static_cast<size_t>(std::numeric_limits<int>::max())));
 }
 
 int LocalGcodeSerial::peek() {
@@ -22,7 +26,7 @@ int LocalGcodeSerial::peek() {
 int LocalGcodeSerial::read() {
     ReceivedByte value {};
     if (!rx.pop(value)) {
-        return -1;
+        return rx_overflow_marker_pending.exchange(false, std::memory_order_acq_rel) ? -2 : -1;
     }
     last_read_session.store(value.session_id, std::memory_order_release);
     return value.value;
@@ -74,6 +78,7 @@ bool LocalGcodeSerial::receive_byte(uint8_t value, int16_t session_id) {
         return true;
     }
     rx_overflow.store(true, std::memory_order_release);
+    rx_overflow_marker_pending.store(true, std::memory_order_release);
     return false;
 }
 
