@@ -40,6 +40,7 @@ if(BOARD IN_LIST BUDDY_BOARDS)
             general_response.cpp
             hardware_rng.cpp
             hardware_serial.cpp
+            local_gcode_serial.cpp
             heap.cpp
             hw_check.cpp
             hwio_pindef_check.cpp
