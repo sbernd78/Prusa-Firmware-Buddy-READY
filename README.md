@@ -14,7 +14,11 @@ The implementation is intended for xBuddy-based printers and is independent of c
 
 ### Experimental extension: local G-code TCP terminal
 
-The [`local-serial-over-tcp` branch](https://github.com/sbernd78/Prusa-Firmware-Buddy-READY/tree/local-serial-over-tcp) adds a raw, bidirectional Marlin G-code terminal on TCP port `9100` for the CORE One. It is independent of Prusa Connect. This feature is experimental; see the [terminal documentation](doc/local-gcode-tcp.md) for connection instructions and the mandatory network-security warning.
+The [`local-serial-over-tcp` branch](https://github.com/sbernd78/Prusa-Firmware-Buddy-READY/tree/local-serial-over-tcp) adds a raw, bidirectional Marlin G-code terminal on TCP port `9100` for the CORE One. It is independent of Prusa Connect.
+
+> **SECURITY WARNING:** No authentication or encryption. The port is reachable over all available network interfaces, including Wi-Fi. Use only on a trusted wired LAN — **never over Wi-Fi**.
+
+This feature is experimental; see the [terminal documentation](doc/local-gcode-tcp.md) for connection instructions and the full security warning.
 
 ### Optional extension: chamber telemetry
 
