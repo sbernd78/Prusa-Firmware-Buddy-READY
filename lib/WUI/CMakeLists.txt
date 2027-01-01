@@ -13,7 +13,6 @@ target_sources(
             link_content/prusa_link_api_v1.cpp
             link_content/static_file.cpp
             link_content/storage_files.cpp
-            local_gcode_tcp.cpp
             netdev.c
             nhttp/common_selectors.cpp
             nhttp/file_command.cpp
@@ -80,5 +79,10 @@ target_include_directories(
             ${CMAKE_SOURCE_DIR}/lib/WUI/sntp ${CMAKE_SOURCE_DIR}/lib/WUI/resources
             ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR}
   )
+
+if(PRINTER STREQUAL "COREONE")
+  target_sources(WUI INTERFACE local_gcode_tcp.cpp)
+  target_compile_definitions(WUI INTERFACE LOCAL_GCODE_TCP_ENABLED)
+endif()
 
 target_link_libraries(WUI INTERFACE LwIP bsod)
