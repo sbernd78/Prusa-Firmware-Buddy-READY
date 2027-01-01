@@ -1,4 +1,4 @@
-#include <MarlinConfig.h>
+#include <inc/MarlinConfig.h>
 #include "local_gcode_serial.hpp"
 
 #include <algorithm>
