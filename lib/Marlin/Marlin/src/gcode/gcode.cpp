@@ -755,7 +755,13 @@ void GcodeSuite::process_next_command() {
 
   char * const current_command = queue.command_buffer[queue.index_r];
 
-  PORT_REDIRECT(queue.port[queue.index_r]);
+  #if defined(PRUSA_LOCAL_GCODE_TCP)
+    // Internal commands have no host port; keep their output on the primary USB port.
+    const int16_t command_port = queue.port[queue.index_r] < 0 ? 0 : queue.port[queue.index_r];
+    PORT_REDIRECT(command_port);
+  #else
+    PORT_REDIRECT(queue.port[queue.index_r]);
+  #endif
 
   if (DEBUGGING(ECHO)) {
     SERIAL_ECHO_START();
