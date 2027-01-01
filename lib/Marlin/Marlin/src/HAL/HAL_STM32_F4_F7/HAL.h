@@ -37,6 +37,10 @@
 
 #include <stdint.h>
 
+#if defined(PRUSA_LOCAL_GCODE_TCP)
+  #include <common/local_gcode_serial.hpp>
+#endif
+
 #if defined(STM32F4) && USBCON
   #include <USBSerial.h>
 #endif
@@ -76,7 +80,11 @@
   #define MYSERIAL0 SerialUART6
 #endif
 
-#ifdef SERIAL_PORT_2
+#if defined(PRUSA_LOCAL_GCODE_TCP)
+  // The second Marlin port is a virtual stream backed by the local TCP channel.
+  #define NUM_SERIAL 2
+  #define MYSERIAL1 LocalGcodeSerialPort
+#elif defined(SERIAL_PORT_2)
   // #error dead code found by automatic analyses (see BFW-5461)
   #if defined(STM32F4) && SERIAL_PORT_2 == 0
     #error "Serial port 0 does not exist"
