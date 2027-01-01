@@ -10,8 +10,8 @@
 /**
  * A bounded, non-blocking virtual Marlin serial port.
  *
- * RX bytes retain the TCP session that supplied them. Marlin carries that
- * session identifier with each queued command so replies from an old
+ * The TCP transport preserves a line boundary between sessions. Marlin carries
+ * the session identifier with each queued command so replies from an old
  * connection can never leak into a later terminal session.
  */
 class LocalGcodeSerial final : public Stream {
@@ -31,7 +31,7 @@ public:
     explicit operator bool() const { return true; }
 
     // Called by the TCP transport.
-    bool receive_byte(uint8_t value, int16_t session_id);
+    bool receive_byte(uint8_t value);
     size_t peek_transmit_bytes(uint8_t *destination, size_t capacity);
     void consume_transmit_bytes(size_t count);
     void discard_transmit_bytes();
@@ -41,12 +41,9 @@ public:
     int16_t last_read_session_id() const;
     int16_t active_session_id() const;
     void set_active_session_id(int16_t session_id);
+    void set_input_session_id(int16_t session_id);
 
 private:
-    struct ReceivedByte {
-        uint8_t value;
-        int16_t session_id;
-    };
     struct TransmittedByte {
         uint8_t value;
         int16_t session_id;
@@ -99,12 +96,13 @@ private:
         std::atomic<uint32_t> tail { 0 };
     };
 
-    RingBuffer<ReceivedByte, buffer_size> rx;
+    RingBuffer<uint8_t, buffer_size> rx;
     RingBuffer<TransmittedByte, buffer_size> tx;
     std::atomic<bool> rx_overflow { false };
     std::atomic<bool> rx_overflow_marker_pending { false };
     std::atomic<bool> tx_overflow { false };
     std::atomic<int16_t> active_session { 0 };
+    std::atomic<int16_t> input_session { 0 };
     std::atomic<int16_t> last_read_session { 0 };
 };
 
