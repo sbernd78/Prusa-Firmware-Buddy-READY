@@ -414,6 +414,7 @@ void GCodeQueue::get_serial_commands() {
       char serial_char = c;
 #if defined(PRUSA_LOCAL_GCODE_TCP)
       if (serial_count[i] == 0) {
+        // Port 1 carries a session ID so replies cannot cross TCP reconnects.
         serial_line_session_id[i] = i == 1 ? LocalGcodeSerialPort.last_read_session_id() : i;
       }
 #endif
