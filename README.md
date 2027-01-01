@@ -131,6 +131,23 @@ See the [comprehensive testing guide](tests/unit/README.md).
 
 To install custom firmware, follow Prusa's guide: [Flashing custom firmware](https://help.prusa3d.com/article/zoiw36imrs-flashing-custom-firmware).
 
+## Local G-code API
+
+The authenticated PrusaLink HTTP API also exposes a local, single-command G-code endpoint:
+
+`POST /api/v1/printer/gcode`
+
+Send one G-code line as the request body (for example, `M104 S60`). The endpoint uses the existing PrusaLink HTTP authentication and submits the command through the firmware's Marlin client. It does not use or replace the Prusa Connect connection or credentials.
+
+Responses:
+
+- `204 No Content`: command accepted into Marlin's command queue; this does not mean execution has completed.
+- `409 Conflict`: another complete G-code sequence is currently being submitted.
+- `413 Payload Too Large`: command exceeds the firmware request buffer.
+- `429 Too Many Requests`: Marlin's request queue is currently full; retry later.
+
+Prusa Connect multi-line G-code submissions and local HTTP submissions share a submission lock. The lock protects the complete submission sequence through insertion of its completion cork, preventing local commands from being inserted between lines of a Connect command. Once the cork is queued, subsequent commands are safely queued behind it.
+
 ## Upstream project
 
 - [Prusa Firmware Buddy](https://github.com/prusa3d/Prusa-Firmware-Buddy)
