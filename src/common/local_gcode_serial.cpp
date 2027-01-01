@@ -82,6 +82,10 @@ bool LocalGcodeSerial::receive_byte(uint8_t value) {
     return false;
 }
 
+void LocalGcodeSerial::discard_incomplete_line() {
+    rx_overflow_marker_pending.store(true, std::memory_order_release);
+}
+
 size_t LocalGcodeSerial::peek_transmit_bytes(uint8_t *destination, size_t capacity) {
     const int16_t current_session = active_session_id();
     if (current_session == 0) {
