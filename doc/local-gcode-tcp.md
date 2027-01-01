@@ -13,7 +13,8 @@ The CORE One build exposes a persistent raw TCP connection on port **9100**. It 
 - Send G-code lines over the TCP connection.
 - Receive Marlin's textual replies, including command output and the normal `ok` response.
 - Keep the connection open and issue further commands.
-- The TCP channel is independent of Prusa Connect. It does not mirror Connect commands or responses.
+- The TCP channel has its own serial input and response path. It does not mirror Prusa Connect commands or responses.
+- G-code execution still uses Marlin's shared command queue. Commands from other active sources can therefore be interspersed in execution order; this terminal does not reserve exclusive printer control.
 - One terminal connection is accepted at a time.
 
 The interface is intended for interactive diagnostics and controlled manual commands. Although it can technically receive arbitrary G-code, **do not use it as a print host or as a replacement for the printer's normal print workflow**. It bypasses the coordination and safeguards provided by the normal host workflow.
