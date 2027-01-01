@@ -40,6 +40,7 @@ Marlin returns its position report followed by `ok`. Other useful read-only quer
 
 - The listener binds to the printer's available IPv4 network interfaces. It is not restricted to Ethernet by the firmware.
 - There is no login, password, TLS, encryption or command whitelist.
+- The transport uses bounded buffers. If input or output outruns the firmware, the connection is closed; an incomplete input line is discarded.
 - Do not bridge, forward or publish this port beyond the trusted wired LAN.
 - If the terminal disconnects, commands already accepted by Marlin may still finish executing; an unterminated final input line is discarded. Replies belonging to a closed terminal session are discarded rather than delivered to a later connection.
 - The feature is experimental. Build and verify the firmware on the intended CORE One hardware before relying on it.
