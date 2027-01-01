@@ -88,7 +88,9 @@ bool GCodeQueue::pause_serial_commands = false;
 
 // Number of characters read in the current line of serial input
 static int serial_count[NUM_SERIAL] = { 0 };
-static int16_t serial_line_session_id[NUM_SERIAL] = { 0 };
+#if defined(PRUSA_LOCAL_GCODE_TCP)
+  static int16_t serial_line_session_id[NUM_SERIAL] = { 0 };
+#endif
 
 bool send_ok[BUFSIZE];
 
