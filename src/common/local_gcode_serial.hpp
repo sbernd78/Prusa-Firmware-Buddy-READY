@@ -32,6 +32,7 @@ public:
 
     // Called by the TCP transport.
     bool receive_byte(uint8_t value);
+    void discard_incomplete_line();
     size_t peek_transmit_bytes(uint8_t *destination, size_t capacity);
     void consume_transmit_bytes(size_t count);
     void discard_transmit_bytes();
