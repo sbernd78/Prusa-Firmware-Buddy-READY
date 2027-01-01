@@ -309,7 +309,7 @@ void GCodeQueue::ok_to_send() {
  * Send a "Resend: nnn" message to the host to
  * indicate that a command needs to be re-sent.
  */
-void GCodeQueue::flush_and_request_resend(int16_t response_port) {
+void GCodeQueue::flush_and_request_resend([[maybe_unused]] int16_t response_port) {
   #if NUM_SERIAL > 1
     // #error dead code found by automatic analyses (see BFW-5461)
     const int16_t p = response_port >= 0 ? response_port : port[index_r];
