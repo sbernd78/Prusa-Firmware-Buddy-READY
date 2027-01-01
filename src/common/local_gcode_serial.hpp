@@ -28,7 +28,7 @@ public:
     size_t write(const uint8_t *data, size_t size) override;
 
     void begin(unsigned long) {}
-    explicit operator bool() const { return true; }
+    explicit operator bool() const { return active_session_id() != 0; }
 
     // Called by the TCP transport.
     bool receive_byte(uint8_t value);
