@@ -32,6 +32,7 @@ public:
     size_t write(const uint8_t *data, size_t size) override;
 
     void begin(unsigned long) {}
+    explicit operator bool() const { return true; }
 
     // Called by the TCP transport.
     bool receive_byte(uint8_t value);
