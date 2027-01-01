@@ -42,6 +42,9 @@ GCodeQueue queue;
 #include <gcode/inject_queue.hpp>
 #include <feature/cork/tracker.hpp>
 #include <marlin_server.hpp>
+#if defined(PRUSA_LOCAL_GCODE_TCP)
+  #include <common/local_gcode_serial.hpp>
+#endif
 
 /**
  * GCode line number handling. Hosts may opt to include line numbers when
@@ -85,6 +88,7 @@ bool GCodeQueue::pause_serial_commands = false;
 
 // Number of characters read in the current line of serial input
 static int serial_count[NUM_SERIAL] = { 0 };
+static int16_t serial_line_session_id[NUM_SERIAL] = { 0 };
 
 bool send_ok[BUFSIZE];
 
@@ -303,10 +307,10 @@ void GCodeQueue::ok_to_send() {
  * Send a "Resend: nnn" message to the host to
  * indicate that a command needs to be re-sent.
  */
-void GCodeQueue::flush_and_request_resend() {
+void GCodeQueue::flush_and_request_resend(int16_t response_port) {
   #if NUM_SERIAL > 1
     // #error dead code found by automatic analyses (see BFW-5461)
-    const int16_t p = port[index_r];
+    const int16_t p = response_port >= 0 ? response_port : port[index_r];
     if (p < 0) return;
     PORT_REDIRECT(p);
   #endif
@@ -338,12 +342,21 @@ inline int read_serial(const uint8_t index) {
 }
 
 void GCodeQueue::gcode_line_error(PGM_P const err, const int8_t port) {
+#if defined(PRUSA_LOCAL_GCODE_TCP)
+  const int16_t response_port = port == 1 ? serial_line_session_id[port] : port;
+  PORT_REDIRECT(response_port);
+#else
   PORT_REDIRECT(port);
+#endif
   SERIAL_ERROR_START();
   serialprintPGM(err);
   SERIAL_ECHOLN(last_N);
   while (read_serial(port) != -1);           // clear out the RX buffer
-  flush_and_request_resend();
+  #if defined(PRUSA_LOCAL_GCODE_TCP)
+    flush_and_request_resend(response_port);
+  #else
+    flush_and_request_resend();
+  #endif
   serial_count[port] = 0;
 }
 
@@ -387,6 +400,11 @@ void GCodeQueue::get_serial_commands() {
       if ((c = read_serial(i)) < 0) continue;
 
       char serial_char = c;
+#if defined(PRUSA_LOCAL_GCODE_TCP)
+      if (serial_count[i] == 0) {
+        serial_line_session_id[i] = i == 1 ? LocalGcodeSerialPort.last_read_session_id() : i;
+      }
+#endif
 
       /**
        * If the character ends the line
@@ -459,7 +477,11 @@ void GCodeQueue::get_serial_commands() {
           // for a line rejected above could not be dismissed while the host resends it.
           // Echo rather than error: hosts match error text against a list of recoverable
           // conditions and abort the print on anything else.
-          PORT_REDIRECT(i);
+          #if defined(PRUSA_LOCAL_GCODE_TCP)
+            PORT_REDIRECT(serial_line_session_id[i]);
+          #else
+            PORT_REDIRECT(i);
+          #endif
           SERIAL_ECHO_MSG(MSG_LINE_TOO_LONG);
           marlin_server::set_warning(WarningType::GcodeCropped);
         }
@@ -468,7 +490,7 @@ void GCodeQueue::get_serial_commands() {
         _enqueue(serial_line_buffer[i], true
           #if NUM_SERIAL > 1
             // #error dead code found by automatic analyses (see BFW-5461)
-            , i
+            , (defined(PRUSA_LOCAL_GCODE_TCP) && i == 1) ? serial_line_session_id[i] : i
           #endif
         );
       }
