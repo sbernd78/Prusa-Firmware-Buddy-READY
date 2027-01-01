@@ -19,6 +19,10 @@ namespace {
                 return BackgroundResult::Failure;
             }
 
+            if (!content->submission_lock.try_acquire()) {
+                return BackgroundResult::Later;
+            }
+
             if (content->size <= content->position) {
                 // All lines from the server are submitted. We need to "cork" it and wait for the execution.
                 auto cork = buddy::cork::tracker.new_cork();
@@ -27,6 +31,7 @@ namespace {
                         .cork = std::move(*cork),
                         .start_tracker_clears = content->start_tracker_clears,
                         .submitted = false,
+                        .submission_lock = std::move(content->submission_lock),
                     };
 
                     return BackgroundResult::More;
@@ -107,6 +112,7 @@ namespace {
                 case Printer::GcodeResult::Submitted:
                     log_debug(connect, "Wait for cork submitted: %s", gcode.data());
                     wait->submitted = true;
+                    wait->submission_lock.release();
                     return BackgroundResult::More;
 
                 case Printer::GcodeResult::Later:
