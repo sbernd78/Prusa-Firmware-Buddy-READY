@@ -399,7 +399,17 @@ void GCodeQueue::get_serial_commands() {
   while (length < BUFSIZE && serial_data_available()) {
     for (uint8_t i = 0; i < NUM_SERIAL; ++i) {
       int c;
-      if ((c = read_serial(i)) < 0) continue;
+      if ((c = read_serial(i)) == -2) {
+        #if defined(PRUSA_LOCAL_GCODE_TCP)
+          if (i == 1) {
+            // RX overflow marker: discard the incomplete line before accepting more input.
+            serial_line_state[i] = LineState::comment;
+            serial_count[i] = 0;
+          }
+        #endif
+        continue;
+      }
+      if (c < 0) continue;
 
       char serial_char = c;
 #if defined(PRUSA_LOCAL_GCODE_TCP)
