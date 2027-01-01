@@ -20,7 +20,10 @@ int LocalGcodeSerial::available() {
 
 int LocalGcodeSerial::peek() {
     uint8_t value = 0;
-    return rx.peek(value) ? value : -1;
+    if (rx.peek(value)) {
+        return value;
+    }
+    return rx_line_abort_marker_pending.load(std::memory_order_acquire) ? -2 : -1;
 }
 
 int LocalGcodeSerial::read() {
