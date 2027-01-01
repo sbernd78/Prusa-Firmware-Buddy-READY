@@ -12,6 +12,10 @@ The firmware exposes the printer's READY state through the local REST API, allow
 
 The implementation is intended for xBuddy-based printers and is independent of chamber-temperature sensor availability.
 
+### Experimental extension: local G-code TCP terminal
+
+The [`local-serial-over-tcp` branch](https://github.com/sbernd78/Prusa-Firmware-Buddy-READY/tree/local-serial-over-tcp) adds a raw, bidirectional Marlin G-code terminal on TCP port `9100` for the CORE One. It is independent of Prusa Connect. This feature is experimental; see the [terminal documentation](doc/local-gcode-tcp.md) for connection instructions and the mandatory network-security warning.
+
 ### Optional extension: chamber telemetry
 
 Chamber temperature reporting is developed separately in the [`chamber-telemetry` branch](https://github.com/sbernd78/Prusa-Firmware-Buddy-READY/tree/chamber-telemetry). It builds on `ready-api`. The base `ready-api` branch does not include this extension.
