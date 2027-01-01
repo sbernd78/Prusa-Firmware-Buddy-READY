@@ -20,7 +20,6 @@ class LocalGcodeTcpServer {
     int16_t session_id = 0;
     int16_t boundary_session_id = 0;
     bool boundary_pending = false;
-    bool boundary_poisoned = false;
     uint16_t next_session_id = 0;
 
     int16_t allocate_session_id() {
@@ -52,13 +51,12 @@ class LocalGcodeTcpServer {
 
     void end_session() {
         if (session_id != 0) {
-            // Keep a line boundary between sessions, even if RX was full when
-            // the peer disconnected. On overflow, comment out the partial line.
+            // Keep a line boundary between sessions. If RX overflowed, Marlin
+            // first consumes the overflow marker and drops the incomplete line.
             const bool input_overflow = LocalGcodeSerialPort.take_rx_overflow();
             const bool terminated = !input_overflow && LocalGcodeSerialPort.receive_byte('\n', session_id);
             if (!terminated) {
                 boundary_pending = true;
-                boundary_poisoned = true;
                 boundary_session_id = session_id;
             }
             LocalGcodeSerialPort.set_active_session_id(0);
@@ -236,19 +234,10 @@ public:
     }
 
     void poll() {
-        if (connection == nullptr && boundary_pending && LocalGcodeSerialPort.available() <= static_cast<int>(LocalGcodeSerial::buffer_size - 2)) {
-            bool complete = true;
-            if (boundary_poisoned) {
-                complete = LocalGcodeSerialPort.receive_byte(';', boundary_session_id);
-            }
-            if (complete) {
-                complete = LocalGcodeSerialPort.receive_byte('\n', boundary_session_id);
-            }
-            if (complete) {
+        if (connection == nullptr && boundary_pending && LocalGcodeSerialPort.available() == 0) {
+            if (LocalGcodeSerialPort.receive_byte('\n', boundary_session_id)) {
                 boundary_pending = false;
-                boundary_poisoned = false;
                 boundary_session_id = 0;
-                LocalGcodeSerialPort.take_rx_overflow();
             }
         }
         (void)transmit_pending(connection);
