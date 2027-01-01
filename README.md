@@ -148,6 +148,8 @@ Responses:
 
 Prusa Connect multi-line G-code submissions and local HTTP submissions share a submission lock. The lock protects the complete submission sequence through insertion of its completion cork, preventing local commands from being inserted between lines of a Connect command. Once the cork is queued, subsequent commands are safely queued behind it.
 
+The endpoint returns no textual G-code response. Commands such as `M105` or `M114` can be submitted, but their response text is not forwarded; use the existing status/telemetry API for printer measurements.
+
 ## Upstream project
 
 - [Prusa Firmware Buddy](https://github.com/prusa3d/Prusa-Firmware-Buddy)
