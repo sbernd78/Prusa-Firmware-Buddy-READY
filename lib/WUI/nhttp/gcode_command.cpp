@@ -54,7 +54,7 @@ StatusPage GcodeCommand::process() {
 
     // Embedded NUL bytes would otherwise make the C-string submission
     // silently ignore the remainder of the HTTP body.
-    if (std::memchr(buffer.data(), '\\0', buffer_used) != nullptr) {
+    if (std::memchr(buffer.data(), '\0', buffer_used) != nullptr) {
         return error(Status::BadRequest, "G-code command contains a NUL byte");
     }
 
