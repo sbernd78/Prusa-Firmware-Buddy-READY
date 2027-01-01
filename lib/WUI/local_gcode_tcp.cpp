@@ -52,11 +52,12 @@ class LocalGcodeTcpServer {
 
     void end_session() {
         if (session_id != 0) {
-            // Keep the input session unchanged until Marlin has consumed its
-            // final line boundary (or the overflow marker and recovery newline).
-            const bool input_overflow = LocalGcodeSerialPort.take_rx_overflow();
+            // Discard any unterminated command. Marlin consumes this marker
+            // after all buffered bytes, then the recovery newline resets its parser.
+            LocalGcodeSerialPort.take_rx_overflow();
+            LocalGcodeSerialPort.discard_incomplete_line();
             boundary_pending = true;
-            boundary_newline_sent = !input_overflow && LocalGcodeSerialPort.receive_byte('\n');
+            boundary_newline_sent = false;
             LocalGcodeSerialPort.set_active_session_id(0);
             LocalGcodeSerialPort.discard_transmit_bytes();
             LocalGcodeSerialPort.take_tx_overflow();
