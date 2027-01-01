@@ -47,10 +47,10 @@ extern uint8_t marlin_debug_flags;
   extern int16_t serial_port_index;
   #define _PORT_REDIRECT(n,p)   REMEMBER(n,serial_port_index,p)
   #define _PORT_RESTORE(n)      RESTORE(n)
-  #define SERIAL_OUT(WHAT, V...) do{ \
-    if (!serial_port_index || serial_port_index == SERIAL_BOTH) (void)MYSERIAL0.WHAT(V); \
-    if ( serial_port_index) (void)MYSERIAL1.WHAT(V); \
-  }while(0)
+  #define SERIAL_OUT(WHAT, V...) ( \
+    ((!serial_port_index || serial_port_index == SERIAL_BOTH) ? (void)MYSERIAL0.WHAT(V) : (void)0), \
+    (serial_port_index ? (void)MYSERIAL1.WHAT(V) : (void)0) \
+  )
 #if defined(PRUSA_LOCAL_GCODE_TCP)
     // TCP sessions use nonzero generation IDs while remaining logical port 1.
     #define SERIAL_ASSERT(P)    if (((P) <= 0) != (serial_port_index == 0)) { debugger(); }
