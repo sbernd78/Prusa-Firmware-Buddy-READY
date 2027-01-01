@@ -30,7 +30,12 @@ static const char echomagic[]  PROGMEM = "echo:";
 
 #if NUM_SERIAL > 1
   // #error dead code found by automatic analyses (see BFW-5461)
-  int8_t serial_port_index = SERIAL_PORT;
+  #if defined(PRUSA_LOCAL_GCODE_TCP)
+    // Marlin's logical port 0 is USB-CDC; the virtual TCP stream is port 1.
+    int8_t serial_port_index = 0;
+  #else
+    int8_t serial_port_index = SERIAL_PORT;
+  #endif
 #endif
 
 void serialprintPGM(PGM_P str) {
