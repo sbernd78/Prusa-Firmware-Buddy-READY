@@ -22,8 +22,11 @@ class LocalGcodeTcpServer {
 
     int16_t allocate_session_id() {
         do {
+            if (next_session_id >= 32767) {
+                next_session_id = 0;
+            }
             ++next_session_id;
-            if (next_session_id == 0 || next_session_id == 0x7F) {
+            if (next_session_id == 0x7F) {
                 ++next_session_id;
             }
         } while (next_session_id == 0);
@@ -62,14 +65,16 @@ class LocalGcodeTcpServer {
         tcp_abort(pcb);
     }
 
-    void transmit_pending(tcp_pcb *pcb) {
+    bool transmit_pending(tcp_pcb *pcb) {
         if (pcb == nullptr || pcb != connection) {
-            return;
+            return true;
         }
 
-        if (LocalGcodeSerialPort.take_rx_overflow() || LocalGcodeSerialPort.take_tx_overflow()) {
+        const bool rx_overflow = LocalGcodeSerialPort.take_rx_overflow();
+        const bool tx_overflow = LocalGcodeSerialPort.take_tx_overflow();
+        if (rx_overflow || tx_overflow) {
             abort_connection(pcb);
-            return;
+            return false;
         }
 
         std::array<uint8_t, tx_chunk_size> buffer {};
@@ -86,13 +91,14 @@ class LocalGcodeTcpServer {
             }
             if (result != ERR_OK) {
                 abort_connection(pcb);
-                return;
+                return false;
             }
 
             LocalGcodeSerialPort.consume_transmit_bytes(count);
         }
 
         tcp_output(pcb);
+        return true;
     }
 
     static err_t accept(void *arg, tcp_pcb *pcb, err_t error) {
@@ -158,18 +164,15 @@ class LocalGcodeTcpServer {
         }
 
         tcp_recved(pcb, received_length);
-        self->transmit_pending(pcb);
-        return ERR_OK;
+        return self->transmit_pending(pcb) ? ERR_OK : ERR_ABRT;
     }
 
     static err_t sent(void *arg, tcp_pcb *pcb, uint16_t) {
-        static_cast<LocalGcodeTcpServer *>(arg)->transmit_pending(pcb);
-        return ERR_OK;
+        return static_cast<LocalGcodeTcpServer *>(arg)->transmit_pending(pcb) ? ERR_OK : ERR_ABRT;
     }
 
     static err_t polled(void *arg, tcp_pcb *pcb) {
-        static_cast<LocalGcodeTcpServer *>(arg)->transmit_pending(pcb);
-        return ERR_OK;
+        return static_cast<LocalGcodeTcpServer *>(arg)->transmit_pending(pcb) ? ERR_OK : ERR_ABRT;
     }
 
     static void connection_error(void *arg, err_t) {
@@ -224,7 +227,7 @@ public:
     }
 
     void poll() {
-        transmit_pending(connection);
+        (void)transmit_pending(connection);
     }
 };
 
