@@ -102,6 +102,7 @@ private:
     RingBuffer<ReceivedByte, buffer_size> rx;
     RingBuffer<TransmittedByte, buffer_size> tx;
     std::atomic<bool> rx_overflow { false };
+    std::atomic<bool> rx_overflow_marker_pending { false };
     std::atomic<bool> tx_overflow { false };
     std::atomic<int16_t> active_session { 0 };
     std::atomic<int16_t> last_read_session { 0 };
