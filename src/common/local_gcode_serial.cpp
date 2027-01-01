@@ -35,11 +35,14 @@ void LocalGcodeSerial::flush() {
 size_t LocalGcodeSerial::write(uint8_t value) {
 #if defined(PRUSA_LOCAL_GCODE_TCP)
     const int16_t output_session = serial_port_index;
-    if (output_session != 0x7F && (output_session == 0 || output_session != active_session_id())) {
+    const int16_t target_session = output_session == 0x7F ? active_session_id() : output_session;
+    if (target_session <= 0 || target_session != active_session_id()) {
         return 1; // Output for USB or an expired TCP session is intentionally not copied here.
     }
+#else
+    const int16_t target_session = 0;
 #endif
-    if (tx.push(value)) {
+    if (tx.push(TransmittedByte { value, target_session })) {
         return 1;
     }
     tx_overflow.store(true, std::memory_order_release);
@@ -49,12 +52,15 @@ size_t LocalGcodeSerial::write(uint8_t value) {
 size_t LocalGcodeSerial::write(const uint8_t *data, size_t size) {
 #if defined(PRUSA_LOCAL_GCODE_TCP)
     const int16_t output_session = serial_port_index;
-    if (output_session != 0x7F && (output_session == 0 || output_session != active_session_id())) {
+    const int16_t target_session = output_session == 0x7F ? active_session_id() : output_session;
+    if (target_session <= 0 || target_session != active_session_id()) {
         return size;
     }
+#else
+    const int16_t target_session = 0;
 #endif
     size_t written = 0;
-    while (written < size && tx.push(data[written])) {
+    while (written < size && tx.push(TransmittedByte { data[written], target_session })) {
         ++written;
     }
     if (written != size) {
@@ -71,22 +77,34 @@ bool LocalGcodeSerial::receive_byte(uint8_t value, int16_t session_id) {
     return false;
 }
 
-size_t LocalGcodeSerial::peek_transmit_bytes(uint8_t *destination, size_t capacity) const {
+size_t LocalGcodeSerial::peek_transmit_bytes(uint8_t *destination, size_t capacity) {
+    const int16_t current_session = active_session_id();
+    if (current_session == 0) {
+        discard_transmit_bytes();
+        return 0;
+    }
+
+    TransmittedByte value {};
+    while (tx.peek(value) && value.session_id != current_session) {
+        tx.pop(value); // Discard output left behind by a closed TCP session.
+    }
+
     size_t count = 0;
-    while (count < capacity && tx.peek(destination[count], count)) {
+    while (count < capacity && tx.peek(value, count) && value.session_id == current_session) {
+        destination[count] = value.value;
         ++count;
     }
     return count;
 }
 
 void LocalGcodeSerial::consume_transmit_bytes(size_t count) {
-    uint8_t value = 0;
+    TransmittedByte value {};
     while (count-- > 0 && tx.pop(value)) {
     }
 }
 
 void LocalGcodeSerial::discard_transmit_bytes() {
-    uint8_t value = 0;
+    TransmittedByte value {};
     while (tx.pop(value)) {
     }
 }
