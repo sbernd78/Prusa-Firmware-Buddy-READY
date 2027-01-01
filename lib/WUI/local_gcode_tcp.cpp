@@ -18,6 +18,9 @@ class LocalGcodeTcpServer {
     tcp_pcb *listener = nullptr;
     tcp_pcb *connection = nullptr;
     int16_t session_id = 0;
+    int16_t boundary_session_id = 0;
+    bool boundary_pending = false;
+    bool boundary_poisoned = false;
     uint16_t next_session_id = 0;
 
     int16_t allocate_session_id() {
@@ -49,10 +52,18 @@ class LocalGcodeTcpServer {
 
     void end_session() {
         if (session_id != 0) {
-            // Terminate a possibly incomplete final command from this session.
-            LocalGcodeSerialPort.receive_byte('\n', session_id);
+            // Keep a line boundary between sessions, even if RX was full when
+            // the peer disconnected. On overflow, comment out the partial line.
+            const bool input_overflow = LocalGcodeSerialPort.take_rx_overflow();
+            const bool terminated = !input_overflow && LocalGcodeSerialPort.receive_byte('\n', session_id);
+            if (!terminated) {
+                boundary_pending = true;
+                boundary_poisoned = true;
+                boundary_session_id = session_id;
+            }
             LocalGcodeSerialPort.set_active_session_id(0);
             LocalGcodeSerialPort.discard_transmit_bytes();
+            LocalGcodeSerialPort.take_tx_overflow();
             session_id = 0;
         }
     }
@@ -70,9 +81,7 @@ class LocalGcodeTcpServer {
             return true;
         }
 
-        const bool rx_overflow = LocalGcodeSerialPort.take_rx_overflow();
-        const bool tx_overflow = LocalGcodeSerialPort.take_tx_overflow();
-        if (rx_overflow || tx_overflow) {
+        if (LocalGcodeSerialPort.take_tx_overflow()) {
             abort_connection(pcb);
             return false;
         }
@@ -106,7 +115,7 @@ class LocalGcodeTcpServer {
         if (error != ERR_OK || pcb == nullptr) {
             return ERR_VAL;
         }
-        if (self->connection != nullptr) {
+        if (self->connection != nullptr || self->boundary_pending) {
             tcp_abort(pcb);
             return ERR_ABRT;
         }
@@ -227,6 +236,21 @@ public:
     }
 
     void poll() {
+        if (connection == nullptr && boundary_pending && LocalGcodeSerialPort.available() <= static_cast<int>(LocalGcodeSerial::buffer_size - 2)) {
+            bool complete = true;
+            if (boundary_poisoned) {
+                complete = LocalGcodeSerialPort.receive_byte(';', boundary_session_id);
+            }
+            if (complete) {
+                complete = LocalGcodeSerialPort.receive_byte('\n', boundary_session_id);
+            }
+            if (complete) {
+                boundary_pending = false;
+                boundary_poisoned = false;
+                boundary_session_id = 0;
+                LocalGcodeSerialPort.take_rx_overflow();
+            }
+        }
         (void)transmit_pending(connection);
     }
 };
