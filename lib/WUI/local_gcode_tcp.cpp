@@ -39,6 +39,7 @@ class LocalGcodeTcpServer {
         connection = pcb;
         session_id = allocate_session_id();
         LocalGcodeSerialPort.discard_transmit_bytes();
+        LocalGcodeSerialPort.take_tx_overflow();
         LocalGcodeSerialPort.set_input_session_id(session_id);
         LocalGcodeSerialPort.set_active_session_id(session_id);
 
