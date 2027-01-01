@@ -12,7 +12,7 @@ LocalGcodeSerial LocalGcodeSerialPort;
 
 int LocalGcodeSerial::available() {
     const size_t count = rx.count();
-    if (count == 0 && rx_overflow_marker_pending.load(std::memory_order_acquire)) {
+    if (count == 0 && rx_line_abort_marker_pending.load(std::memory_order_acquire)) {
         return 1;
     }
     return static_cast<int>(std::min(count, static_cast<size_t>(std::numeric_limits<int>::max())));
@@ -26,7 +26,7 @@ int LocalGcodeSerial::peek() {
 int LocalGcodeSerial::read() {
     uint8_t value = 0;
     if (!rx.pop(value)) {
-        return rx_overflow_marker_pending.exchange(false, std::memory_order_acq_rel) ? -2 : -1;
+        return rx_line_abort_marker_pending.exchange(false, std::memory_order_acq_rel) ? -2 : -1;
     }
     last_read_session.store(input_session.load(std::memory_order_acquire), std::memory_order_release);
     return value;
@@ -78,12 +78,12 @@ bool LocalGcodeSerial::receive_byte(uint8_t value) {
         return true;
     }
     rx_overflow.store(true, std::memory_order_release);
-    rx_overflow_marker_pending.store(true, std::memory_order_release);
+    rx_line_abort_marker_pending.store(true, std::memory_order_release);
     return false;
 }
 
 void LocalGcodeSerial::discard_incomplete_line() {
-    rx_overflow_marker_pending.store(true, std::memory_order_release);
+    rx_line_abort_marker_pending.store(true, std::memory_order_release);
 }
 
 size_t LocalGcodeSerial::peek_transmit_bytes(uint8_t *destination, size_t capacity) {
