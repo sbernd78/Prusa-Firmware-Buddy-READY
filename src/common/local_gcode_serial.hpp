@@ -16,6 +16,8 @@
  */
 class LocalGcodeSerial final : public Stream {
 public:
+    using Print::write;
+
     static constexpr size_t buffer_size = 2048;
 
     int available() override;
