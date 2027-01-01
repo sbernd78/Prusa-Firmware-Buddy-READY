@@ -40,7 +40,6 @@ if(BOARD IN_LIST BUDDY_BOARDS)
             general_response.cpp
             hardware_rng.cpp
             hardware_serial.cpp
-            local_gcode_serial.cpp
             heap.cpp
             hw_check.cpp
             hwio_pindef_check.cpp
@@ -170,6 +169,10 @@ elseif(BOARD STREQUAL "XL_DEV_KIT_XLB")
   if(HAS_SERIAL_PRINT)
     target_sources(firmware PRIVATE serial_printing.cpp)
   endif()
+endif()
+
+if(PRINTER STREQUAL "COREONE")
+  target_sources(firmware PRIVATE local_gcode_serial.cpp)
 endif()
 
 if(HAS_POWER_PANIC)
