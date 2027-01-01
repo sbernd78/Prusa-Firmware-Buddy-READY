@@ -25,7 +25,7 @@ The interface is intended for interactive diagnostics and controlled manual comm
 2. Select **Raw** as the connection type.
 3. Enter the printer hostname (for example, `prusa-core-one`) or its IP address.
 4. Set the port to **9100**.
-5. Open the connection.
+5. Open the connection. If PuTTY does not display the characters you type, set **Terminal → Local echo → Force on**.
 6. Enter a G-code command and press Enter.
 
 For example:
