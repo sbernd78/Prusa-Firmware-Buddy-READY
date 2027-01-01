@@ -18,8 +18,8 @@ class LocalGcodeTcpServer {
     tcp_pcb *listener = nullptr;
     tcp_pcb *connection = nullptr;
     int16_t session_id = 0;
-    int16_t boundary_session_id = 0;
     bool boundary_pending = false;
+    bool boundary_newline_sent = false;
     uint16_t next_session_id = 0;
 
     int16_t allocate_session_id() {
@@ -39,6 +39,7 @@ class LocalGcodeTcpServer {
         connection = pcb;
         session_id = allocate_session_id();
         LocalGcodeSerialPort.discard_transmit_bytes();
+        LocalGcodeSerialPort.set_input_session_id(session_id);
         LocalGcodeSerialPort.set_active_session_id(session_id);
 
         tcp_arg(pcb, this);
@@ -51,14 +52,11 @@ class LocalGcodeTcpServer {
 
     void end_session() {
         if (session_id != 0) {
-            // Keep a line boundary between sessions. If RX overflowed, Marlin
-            // first consumes the overflow marker and drops the incomplete line.
+            // Keep the input session unchanged until Marlin has consumed its
+            // final line boundary (or the overflow marker and recovery newline).
             const bool input_overflow = LocalGcodeSerialPort.take_rx_overflow();
-            const bool terminated = !input_overflow && LocalGcodeSerialPort.receive_byte('\n', session_id);
-            if (!terminated) {
-                boundary_pending = true;
-                boundary_session_id = session_id;
-            }
+            boundary_pending = true;
+            boundary_newline_sent = !input_overflow && LocalGcodeSerialPort.receive_byte('\n');
             LocalGcodeSerialPort.set_active_session_id(0);
             LocalGcodeSerialPort.discard_transmit_bytes();
             LocalGcodeSerialPort.take_tx_overflow();
@@ -150,12 +148,11 @@ class LocalGcodeTcpServer {
             return ERR_OK;
         }
 
-        const int16_t received_session = self->session_id;
         bool overflow = false;
         for (pbuf *part = packet; part != nullptr && !overflow; part = part->next) {
             const auto *bytes = static_cast<const uint8_t *>(part->payload);
             for (uint16_t i = 0; i < part->len; ++i) {
-                if (!LocalGcodeSerialPort.receive_byte(bytes[i], received_session)) {
+                if (!LocalGcodeSerialPort.receive_byte(bytes[i])) {
                     overflow = true;
                     break;
                 }
@@ -234,10 +231,13 @@ public:
     }
 
     void poll() {
-        if (connection == nullptr && boundary_pending && LocalGcodeSerialPort.available() == 0) {
-            if (LocalGcodeSerialPort.receive_byte('\n', boundary_session_id)) {
+        if (connection == nullptr && boundary_pending) {
+            if (!boundary_newline_sent && LocalGcodeSerialPort.available() == 0) {
+                boundary_newline_sent = LocalGcodeSerialPort.receive_byte('\n');
+            } else if (boundary_newline_sent && LocalGcodeSerialPort.available() == 0) {
                 boundary_pending = false;
-                boundary_session_id = 0;
+                boundary_newline_sent = false;
+                LocalGcodeSerialPort.set_input_session_id(0);
             }
         }
         (void)transmit_pending(connection);
