@@ -5,6 +5,7 @@
 #include "../nhttp/headers.h"
 #include "../nhttp/gcode_upload.h"
 #include "../nhttp/job_command.h"
+#include "../nhttp/gcode_command.h"
 #include "../nhttp/send_json.h"
 #include "../nhttp/status_renderer.h"
 #include "../wui_api.h"
@@ -37,6 +38,7 @@ using nhttp::printer::FileCommand;
 using nhttp::printer::FileInfo;
 using nhttp::printer::GcodeUpload;
 using nhttp::printer::JobCommand;
+using nhttp::printer::GcodeCommand;
 using printer_state::DeviceState;
 using transfers::ChangedPath;
 
@@ -115,7 +117,18 @@ Selector::Accepted PrusaLinkApiV1::accept(const RequestParser &parser, handler::
         return Accepted::Accepted;
     }
 
-    if (suffix == "printer/ready") {
+    if (suffix == "printer/gcode") {
+        if (parser.method != Method::Post) {
+            out.next = StatusPage(Status::MethodNotAllowed, parser);
+        } else if (!parser.content_length.has_value()) {
+            out.next = StatusPage(Status::LengthRequired, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);
+        } else if (parser.content_length.value() == 0) {
+            out.next = StatusPage(Status::BadRequest, parser, "Empty G-code command");
+        } else {
+            out.next = GcodeCommand(parser.content_length.value(), parser.can_keep_alive(), parser.accepts_json);
+        }
+        return Accepted::Accepted;
+    } else if (suffix == "printer/ready") {
         switch (parser.method) {
         case Method::Put:
             out.next = StatusPage(printer_state::set_printer_ready(true) ? Status::NoContent : Status::Conflict, parser);
